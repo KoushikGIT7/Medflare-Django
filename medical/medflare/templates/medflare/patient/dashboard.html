@@ -1,0 +1,65 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}Patient Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Welcome, {{ user.first_name }} 👋</h1>
+        <p class="page-subtitle">Aadhar: {{ profile.aadhar_number|aadhar_format }} &bull; Blood Group: {{ profile.blood_group|default:"Not set" }}</p>
+    </div>
+    <a href="{% url 'medflare:patient_book' %}" class="btn btn-primary">📅 Book Appointment</a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card purple fade-in"><div class="stat-icon">📅</div><div class="stat-value">{{ upcoming_appointments.count }}</div><div class="stat-label">Upcoming</div></div>
+    <div class="stat-card green fade-in"><div class="stat-icon">✅</div><div class="stat-value">{{ past_appointments_count }}</div><div class="stat-label">Completed</div></div>
+    <div class="stat-card blue fade-in"><div class="stat-icon">📄</div><div class="stat-value">{{ total_prescriptions }}</div><div class="stat-label">Prescriptions</div></div>
+    {% if profile.bmi %}<div class="stat-card orange fade-in"><div class="stat-icon">⚖️</div><div class="stat-value">{{ profile.bmi }}</div><div class="stat-label">BMI</div></div>{% endif %}
+</div>
+
+<div class="grid-2">
+    <div class="card fade-in">
+        <div class="card-header">
+            <h3 class="card-title">📅 Upcoming Appointments</h3>
+            <a href="{% url 'medflare:patient_appointments' %}" class="btn btn-outline btn-sm">View All</a>
+        </div>
+        {% for apt in upcoming_appointments %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:14px;background:var(--bg-glass);border-radius:8px;margin-bottom:8px;">
+            <div>
+                <strong>Dr. {{ apt.doctor.user.get_full_name }}</strong>
+                <p style="font-size:0.82rem;color:var(--text-muted);">{{ apt.doctor.specialization }} &bull; {{ apt.hospital.name }}</p>
+                <p style="font-size:0.85rem;color:var(--accent-primary-light);">{{ apt.date|date:"M d, Y" }} at {{ apt.time_slot|time:"h:i A" }}</p>
+            </div>
+            <div>
+                <span class="badge badge-{% if apt.status == 'confirmed' %}info{% else %}warning{% endif %}">{{ apt.get_status_display }}</span>
+                {% if apt.status == 'booked' %}
+                <a href="{% url 'medflare:patient_cancel' apt.appointment_id %}" class="btn btn-danger btn-sm" style="margin-left:8px;" onclick="return confirm('Cancel this appointment?')">Cancel</a>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-state"><div class="empty-icon">📅</div><h3>No upcoming appointments</h3><p><a href="{% url 'medflare:patient_book' %}">Book one now →</a></p></div>
+        {% endfor %}
+    </div>
+
+    <div class="card fade-in">
+        <div class="card-header">
+            <h3 class="card-title">💊 Recent Prescriptions</h3>
+            <a href="{% url 'medflare:patient_health_records' %}" class="btn btn-outline btn-sm">All Records</a>
+        </div>
+        {% for rx in recent_prescriptions %}
+        <div style="padding:14px;background:var(--bg-glass);border-radius:8px;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="color:var(--accent-primary-light);font-weight:600;">{{ rx.prescription_id }}</span>
+                <span style="font-size:0.82rem;color:var(--text-muted);">{{ rx.created_at|date:"M d, Y" }}</span>
+            </div>
+            <p style="font-size:0.85rem;color:var(--text-secondary);margin-top:6px;">Dr. {{ rx.doctor.user.get_full_name }} — {{ rx.hospital.name }}</p>
+            <p style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;">{{ rx.diagnosis|truncatechars:100 }}</p>
+            <a href="{% url 'medflare:view_prescription' rx.prescription_id %}" class="btn btn-outline btn-sm" style="margin-top:8px;">View Prescription</a>
+        </div>
+        {% empty %}
+        <div class="empty-state"><div class="empty-icon">📄</div><h3>No prescriptions yet</h3></div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

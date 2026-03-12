@@ -1,0 +1,125 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="MedFlare - India's Leading Digital Healthcare Platform. Centralized hospital management, AI-powered consultations, and seamless patient care.">
+    <title>MedFlare — Digital Healthcare & Hospitality</title>
+    <link rel="stylesheet" href="{% static 'medflare/css/style.css' %}">
+</head>
+<body>
+    <div class="landing-hero">
+        <nav class="landing-nav">
+            <div class="nav-brand">
+                <span class="brand-icon">🏥</span>
+                MedFlare
+            </div>
+            <div class="nav-actions">
+                <a href="{% url 'medflare:login' %}" class="btn btn-outline">Sign In</a>
+                <a href="{% url 'medflare:register' %}" class="btn btn-primary">Get Started</a>
+            </div>
+        </nav>
+
+        <div class="hero-content">
+            <div class="hero-badge">
+                ⚡ Next-Gen Healthcare Platform
+            </div>
+            <h1 class="hero-title">
+                Healthcare Made <span class="gradient-text">Seamless</span> & <span class="gradient-text">Intelligent</span>
+            </h1>
+            <p class="hero-subtitle">
+                A centralized digital healthcare system connecting hospitals, doctors, patients, and pharmacies.
+                Powered by AI for smarter diagnostics and real-time prescription management.
+            </p>
+            <div class="hero-cta">
+                <a href="{% url 'medflare:register' %}" class="btn btn-primary btn-lg">
+                    🚀 Register as Patient
+                </a>
+                <a href="{% url 'medflare:login' %}" class="btn btn-outline btn-lg">
+                    👨‍⚕️ Staff Login
+                </a>
+            </div>
+
+            <div class="stats-bar slide-up">
+                <div class="stat-item">
+                    <div class="stat-number">{{ stats.hospitals|default:"0" }}</div>
+                    <div class="stat-label">Hospitals</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">{{ stats.doctors|default:"0" }}</div>
+                    <div class="stat-label">Doctors</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">{{ stats.patients|default:"0" }}</div>
+                    <div class="stat-label">Patients</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">{{ stats.appointments|default:"0" }}</div>
+                    <div class="stat-label">Consultations</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Section -->
+    <section style="padding:80px 40px; background:var(--bg-secondary);">
+        <h2 style="text-align:center; font-size:2.2rem; font-weight:800; margin-bottom:12px;">Why <span class="gradient-text">MedFlare</span>?</h2>
+        <p style="text-align:center; color:var(--text-secondary); margin-bottom:50px; max-width:600px; margin-left:auto; margin-right:auto;">
+            A production-grade centralized healthcare platform connecting every stakeholder in the medical ecosystem.
+        </p>
+        <div class="grid-3" style="max-width:1100px; margin:0 auto;">
+            <div class="card slide-up" style="text-align:center; padding:36px;">
+                <div style="font-size:2.5rem; margin-bottom:16px;">🤖</div>
+                <h3 style="margin-bottom:8px;">AI-Powered Diagnosis</h3>
+                <p style="color:var(--text-secondary); font-size:0.9rem;">Gemini AI listens to doctor-patient conversations in real-time, auto-detects problems, and generates precise reports.</p>
+            </div>
+            <div class="card slide-up" style="text-align:center; padding:36px;">
+                <div style="font-size:2.5rem; margin-bottom:16px;">🔗</div>
+                <h3 style="margin-bottom:8px;">Centralized Access</h3>
+                <p style="color:var(--text-secondary); font-size:0.9rem;">Patient records accessible from any registered hospital. One Aadhar number for unified health identity.</p>
+            </div>
+            <div class="card slide-up" style="text-align:center; padding:36px;">
+                <div style="font-size:2.5rem; margin-bottom:16px;">💊</div>
+                <h3 style="margin-bottom:8px;">Smart Pharmacy</h3>
+                <p style="color:var(--text-secondary); font-size:0.9rem;">Real-time stock tracking, automated billing, prescription-linked dispensing, and drug analytics.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Hospitals Section -->
+    {% if hospitals %}
+    <section style="padding:80px 40px; background:var(--bg-primary);">
+        <h2 style="text-align:center; font-size:2rem; font-weight:800; margin-bottom:40px;">Registered <span class="gradient-text">Hospitals</span></h2>
+        <div class="grid-3" style="max-width:1100px; margin:0 auto;">
+            {% for hospital in hospitals %}
+            <div class="hospital-card fade-in">
+                <h3>{{ hospital.name }}</h3>
+                <div class="hospital-meta">📍 {{ hospital.city }}, {{ hospital.state }} &bull; {{ hospital.get_hospital_type_display }}</div>
+                <div class="hospital-stats">
+                    <div class="hs-item">
+                        <div class="hs-value">{{ hospital.doctor_count }}</div>
+                        <div class="hs-label">Doctors</div>
+                    </div>
+                    <div class="hs-item">
+                        <div class="hs-value">{{ hospital.total_beds }}</div>
+                        <div class="hs-label">Beds</div>
+                    </div>
+                    <div class="hs-item">
+                        <div class="hs-value">{{ hospital.departments.count }}</div>
+                        <div class="hs-label">Depts</div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Footer -->
+    <footer style="padding:40px; text-align:center; border-top:1px solid var(--border-color); color:var(--text-muted); font-size:0.85rem;">
+        <p>© 2026 <strong style="color:var(--accent-primary-light);">MedFlare</strong> — Digital Healthcare & Hospitality Platform</p>
+        <p style="margin-top:6px;">Built with ❤️ for better healthcare access across India</p>
+    </footer>
+</body>
+</html>

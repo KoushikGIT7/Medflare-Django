@@ -1,0 +1,108 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}Dispense Medicine{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">💊 Dispense Medicine</h1>
+</div>
+
+<div class="card" style="max-width:600px;margin-bottom:24px;">
+    <form method="post">
+        {% csrf_token %}
+        <div style="display:flex;gap:12px;">
+            <input type="text" name="aadhar_number" class="form-control" placeholder="Enter Patient Aadhar Number (12 digits)" maxlength="12" pattern="\d{12}" required value="{{ request.POST.aadhar_number|default:'' }}">
+            <button type="submit" class="btn btn-primary">🔍 Look Up</button>
+        </div>
+    </form>
+</div>
+
+{% if patient %}
+<div class="card fade-in" style="margin-bottom:24px;">
+    <div style="display:flex;align-items:center;gap:16px;">
+        <div class="user-avatar" style="width:56px;height:56px;font-size:1.4rem;">{{ patient.user.first_name|first }}</div>
+        <div>
+            <h2 style="font-size:1.2rem;">{{ patient.user.get_full_name }}</h2>
+            <p style="color:var(--text-muted);font-size:0.85rem;">Aadhar: {{ patient.aadhar_number|aadhar_format }} &bull; Blood: {{ patient.blood_group|default:"N/A" }}</p>
+        </div>
+    </div>
+</div>
+
+{% if prescriptions %}
+<h3 style="margin-bottom:16px;font-size:1.1rem;">📋 Active Prescriptions</h3>
+{% for rx in prescriptions %}
+<div class="card fade-in" style="margin-bottom:16px;" id="rx-{{ rx.prescription_id }}">
+    <div class="card-header">
+        <div>
+            <h4 style="color:var(--accent-primary-light);">{{ rx.prescription_id }}</h4>
+            <p style="font-size:0.82rem;color:var(--text-muted);">Dr. {{ rx.doctor.user.get_full_name }} — {{ rx.created_at|date:"M d, Y" }}</p>
+        </div>
+        <span class="badge badge-warning">Pending Dispensing</span>
+    </div>
+    <p style="font-size:0.88rem;margin-bottom:16px;"><strong>Diagnosis:</strong> {{ rx.diagnosis|truncatechars:150 }}</p>
+
+    <div class="table-container">
+        <table>
+            <thead><tr><th>Medicine</th><th>Dosage</th><th>Timing</th><th>Duration</th><th>Qty</th></tr></thead>
+            <tbody>
+            {% for med in rx.medicines.all %}
+            <tr>
+                <td><strong>{{ med.medicine.name }}</strong><br><span style="font-size:0.78rem;color:var(--text-muted);">{{ med.medicine.generic_name }}</span></td>
+                <td>{{ med.dosage }}</td>
+                <td>{{ med.get_timing_display }} ({{ med.get_food_relation_display }})</td>
+                <td>{{ med.duration_days }} days</td>
+                <td>{{ med.quantity }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div style="margin-top:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+        <select class="form-control" style="width:150px;" id="payment-{{ rx.prescription_id }}">
+            <option value="cash">Cash</option>
+            <option value="card">Card</option>
+            <option value="upi">UPI</option>
+            <option value="insurance">Insurance</option>
+        </select>
+        <input type="number" class="form-control" style="width:120px;" placeholder="Discount ₹" id="discount-{{ rx.prescription_id }}" value="0" min="0">
+        <button class="btn btn-success" onclick="processBill('{{ rx.prescription_id }}', {{ rx.id }}, [{% for med in rx.medicines.all %}{'medicine_id':{{ med.medicine.id }},'quantity':{{ med.quantity }}}{% if not forloop.last %},{% endif %}{% endfor %}])">
+            💳 Process Bill
+        </button>
+    </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="empty-state"><div class="empty-icon">✅</div><h3>No pending prescriptions</h3><p>All prescriptions for this patient have been dispensed.</p></div>
+{% endif %}
+{% endif %}
+
+<script>
+async function processBill(rxId, rxDbId, items) {
+    const payment = document.getElementById(`payment-${rxId}`).value;
+    const discount = parseFloat(document.getElementById(`discount-${rxId}`).value || 0);
+
+    try {
+        const res = await fetch('{% url "medflare:process_bill" %}', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+            body: JSON.stringify({
+                prescription_id: rxId,
+                payment_method: payment,
+                discount: discount,
+                items: items.map(i => ({medicine_id: i.medicine_id, quantity: i.quantity}))
+            })
+        });
+        const data = await res.json();
+        if (data.success) {
+            alert(`Bill ${data.bill_id} processed! Total: ₹${data.total}`);
+            document.getElementById(`rx-${rxId}`).style.opacity = '0.3';
+            document.getElementById(`rx-${rxId}`).style.pointerEvents = 'none';
+        } else {
+            alert('Error: ' + data.error);
+        }
+    } catch (err) {
+        alert('Error: ' + err.message);
+    }
+}
+</script>
+{% endblock %}

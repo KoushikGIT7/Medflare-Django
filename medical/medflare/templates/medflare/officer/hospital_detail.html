@@ -1,0 +1,97 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}{{ hospital.name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">🏥 {{ hospital.name }}</h1>
+        <p class="page-subtitle">{{ hospital.get_hospital_type_display }} &bull; {{ hospital.city }}, {{ hospital.state }} &bull; Est. {{ hospital.established_date|date:"Y"|default:"N/A" }}</p>
+    </div>
+    <a href="{% url 'medflare:dashboard' %}" class="btn btn-outline">← Back</a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card purple fade-in"><div class="stat-icon">👨‍⚕️</div><div class="stat-value">{{ doctors.count }}</div><div class="stat-label">Doctors</div></div>
+    <div class="stat-card green fade-in"><div class="stat-icon">👥</div><div class="stat-value">{{ patient_count }}</div><div class="stat-label">Patients</div></div>
+    <div class="stat-card blue fade-in"><div class="stat-icon">🛎️</div><div class="stat-value">{{ receptionists.count }}</div><div class="stat-label">Receptionists</div></div>
+    <div class="stat-card orange fade-in"><div class="stat-icon">💊</div><div class="stat-value">{{ pharmacies.count }}</div><div class="stat-label">Pharmacies</div></div>
+</div>
+
+<div class="grid-2">
+    <!-- Doctors List -->
+    <div class="card fade-in">
+        <div class="card-header"><h3 class="card-title">👨‍⚕️ Doctors ({{ doctors.count }})</h3></div>
+        <div class="table-container">
+            <table>
+                <thead><tr><th>Name</th><th>Specialization</th><th>Dept</th><th>License</th></tr></thead>
+                <tbody>
+                {% for d in doctors %}
+                <tr>
+                    <td><strong>Dr. {{ d.user.get_full_name }}</strong></td>
+                    <td>{{ d.specialization }}</td>
+                    <td>{{ d.department.name|default:"General" }}</td>
+                    <td style="color:var(--text-muted);font-size:0.82rem;">{{ d.license_number }}</td>
+                </tr>
+                {% empty %}<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">No doctors</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Receptionists -->
+    <div class="card fade-in">
+        <div class="card-header"><h3 class="card-title">🛎️ Receptionists/Clerks ({{ receptionists.count }})</h3></div>
+        <div class="table-container">
+            <table>
+                <thead><tr><th>Name</th><th>Employee ID</th><th>Shift</th></tr></thead>
+                <tbody>
+                {% for r in receptionists %}
+                <tr>
+                    <td>{{ r.user.get_full_name }}</td>
+                    <td>{{ r.employee_id }}</td>
+                    <td><span class="badge badge-info">{{ r.get_shift_display }}</span></td>
+                </tr>
+                {% empty %}<tr><td colspan="3" style="text-align:center;color:var(--text-muted);">No receptionists</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Pharmacies -->
+{% if pharmacies %}
+<h3 style="margin:28px 0 16px;font-size:1.1rem;">💊 Pharmacies</h3>
+<div class="grid-3">
+    {% for p in pharmacies %}
+    <a href="{% url 'medflare:officer_pharmacy_detail' p.id %}" class="hospital-card" style="text-decoration:none;color:inherit;">
+        <h3>{{ p.name }}</h3>
+        <p style="color:var(--text-muted);font-size:0.82rem;">License: {{ p.license_number }}</p>
+        <span class="badge badge-{% if p.is_active %}success{% else %}danger{% endif %}">{{ p.is_active|yesno:"Active,Inactive" }}</span>
+    </a>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Recent Appointments -->
+<div class="card fade-in" style="margin-top:28px;">
+    <div class="card-header"><h3 class="card-title">📅 Recent Appointments</h3></div>
+    <div class="table-container">
+        <table>
+            <thead><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for apt in recent_appointments %}
+            <tr>
+                <td style="color:var(--accent-primary-light);">{{ apt.appointment_id }}</td>
+                <td>{{ apt.patient.user.get_full_name }}</td>
+                <td>Dr. {{ apt.doctor.user.get_full_name }}</td>
+                <td>{{ apt.date|date:"M d, Y" }}</td>
+                <td><span class="badge badge-{% if apt.status == 'completed' %}success{% elif apt.status == 'cancelled' %}danger{% else %}info{% endif %}">{{ apt.get_status_display }}</span></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}Health Records{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">📄 Health Records</h1>
+    <p class="page-subtitle" style="margin-top:0;">Complete medical history for {{ user.get_full_name }} ({{ profile.aadhar_number|aadhar_format }})</p>
+</div>
+
+{% for rx in prescriptions %}
+<div class="card fade-in" style="margin-bottom:20px;">
+    <div class="card-header">
+        <div>
+            <h3 class="card-title">{{ rx.prescription_id }}</h3>
+            <p style="font-size:0.82rem;color:var(--text-muted);">{{ rx.created_at|date:"M d, Y h:i A" }}</p>
+        </div>
+        <div>
+            <a href="{% url 'medflare:view_prescription' rx.prescription_id %}" class="btn btn-outline btn-sm">View</a>
+            <a href="{% url 'medflare:prescription_print' rx.prescription_id %}" class="btn btn-primary btn-sm" target="_blank">🖨️ Print</a>
+        </div>
+    </div>
+    <div class="grid-2" style="margin-bottom:12px;">
+        <div><span style="color:var(--text-muted);font-size:0.82rem;">Doctor:</span> Dr. {{ rx.doctor.user.get_full_name }}</div>
+        <div><span style="color:var(--text-muted);font-size:0.82rem;">Hospital:</span> {{ rx.hospital.name }}</div>
+    </div>
+    <p style="font-size:0.9rem;margin-bottom:12px;"><strong>Diagnosis:</strong> {{ rx.diagnosis|truncatechars:200 }}</p>
+    {% if rx.medicines.all %}
+    <div style="padding:12px;background:var(--bg-glass);border-radius:8px;">
+        <h4 style="font-size:0.85rem;margin-bottom:8px;color:var(--accent-primary-light);">Medicines Prescribed:</h4>
+        {% for med in rx.medicines.all %}
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-color);font-size:0.85rem;">
+            <span>{{ med.medicine.name }} ({{ med.dosage }})</span>
+            <span style="color:var(--text-muted);">{{ med.get_timing_display }} • {{ med.get_food_relation_display }} • {{ med.duration_days }} days</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% if rx.follow_up_required %}
+    <p style="margin-top:12px;color:var(--accent-warning);font-size:0.85rem;">📅 Follow-up: {{ rx.follow_up_date|date:"M d, Y"|default:"To be scheduled" }}</p>
+    {% endif %}
+</div>
+{% empty %}
+<div class="empty-state"><div class="empty-icon">📄</div><h3>No health records yet</h3><p>Your prescriptions and medical history will appear here after consultations.</p></div>
+{% endfor %}
+{% if prescriptions.has_other_pages %}
+<div class="pagination">
+    {% if prescriptions.has_previous %}<a href="?page={{ prescriptions.previous_page_number }}">←</a>{% endif %}
+    <span class="current">{{ prescriptions.number }} / {{ prescriptions.paginator.num_pages }}</span>
+    {% if prescriptions.has_next %}<a href="?page={{ prescriptions.next_page_number }}">→</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

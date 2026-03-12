@@ -1,0 +1,70 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}Patient Lookup{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">🔍 Patient Lookup</h1>
+        <p class="page-subtitle">Search patient by Aadhar number</p>
+    </div>
+</div>
+
+<div class="card" style="max-width:600px;margin-bottom:28px;">
+    <form method="post" action="{% url 'medflare:doctor_lookup' %}">
+        {% csrf_token %}
+        <div style="display:flex;gap:12px;">
+            <input type="text" name="aadhar_number" class="form-control" placeholder="Enter 12-digit Aadhar Number"
+                   maxlength="12" pattern="\d{12}" required value="{{ request.POST.aadhar_number|default:'' }}">
+            <button type="submit" class="btn btn-primary">🔍 Search</button>
+        </div>
+    </form>
+</div>
+
+{% if patient %}
+<div class="card fade-in" style="margin-bottom:24px;">
+    <div style="display:flex;align-items:center;gap:20px;margin-bottom:20px;">
+        <div class="user-avatar" style="width:64px;height:64px;font-size:1.5rem;">{{ patient.user.first_name|first }}</div>
+        <div>
+            <h2 style="font-size:1.3rem;">{{ patient.user.get_full_name }}</h2>
+            <p style="color:var(--text-muted);">Aadhar: {{ patient.aadhar_number|aadhar_format }} &bull; Blood: {{ patient.blood_group|default:"N/A" }}</p>
+        </div>
+    </div>
+    <div class="grid-3">
+        <div class="info-row"><span class="label">Phone</span><span class="value">{{ patient.user.phone|default:"N/A" }}</span></div>
+        <div class="info-row"><span class="label">Gender</span><span class="value">{{ patient.user.get_gender_display|default:"N/A" }}</span></div>
+        <div class="info-row"><span class="label">City</span><span class="value">{{ patient.user.city|default:"N/A" }}</span></div>
+    </div>
+    {% if patient.allergies %}<p style="margin-top:12px;color:var(--accent-danger);font-size:0.9rem;">⚠️ Allergies: {{ patient.allergies }}</p>{% endif %}
+</div>
+
+{% if appointments %}
+<div class="card fade-in">
+    <div class="card-header">
+        <h3 class="card-title">📅 Today's Appointments</h3>
+    </div>
+    <div class="table-container">
+        <table>
+            <thead><tr><th>ID</th><th>Time</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for apt in appointments %}
+            <tr>
+                <td>{{ apt.appointment_id }}</td>
+                <td>{{ apt.time_slot|time:"h:i A" }}</td>
+                <td><span class="badge badge-{% if apt.status == 'completed' %}success{% elif apt.status == 'confirmed' %}info{% else %}warning{% endif %}">{{ apt.get_status_display }}</span></td>
+                <td>
+                    {% if apt.status != 'completed' and apt.status != 'cancelled' %}
+                    <a href="{% url 'medflare:doctor_consult' apt.appointment_id %}" class="btn btn-primary btn-sm">Start Consult</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info">No appointments found for this patient today. Walk-in booking can be done by the receptionist.</div>
+{% endif %}
+{% endif %}
+{% endblock %}

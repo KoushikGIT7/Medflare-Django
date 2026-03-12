@@ -1,0 +1,32 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}Verify Online Bookings{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">✅ Verify Online Bookings</h1>
+    <p class="page-subtitle">Confirm patients who booked online and arrivedcd</p>
+</div>
+{% if pending %}
+<div class="card">
+    <div class="table-container">
+        <table>
+            <thead><tr><th>ID</th><th>Patient</th><th>Aadhar</th><th>Doctor</th><th>Time</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for apt in pending %}
+            <tr>
+                <td style="color:var(--accent-primary-light);">{{ apt.appointment_id }}</td>
+                <td><strong>{{ apt.patient.user.get_full_name }}</strong></td>
+                <td>{{ apt.patient.aadhar_number|aadhar_format }}</td>
+                <td>Dr. {{ apt.doctor.user.get_full_name }}</td>
+                <td>{{ apt.time_slot|time:"h:i A" }}</td>
+                <td><a href="{% url 'medflare:receptionist_confirm' apt.appointment_id %}" class="btn btn-success btn-sm">✅ Confirm & Let In</a></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="empty-state"><div class="empty-icon">✅</div><h3>All clear!</h3><p>No pending online bookings to verify.</p></div>
+{% endif %}
+{% endblock %}

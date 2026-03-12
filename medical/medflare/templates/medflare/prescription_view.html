@@ -1,0 +1,83 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}Prescription {{ prescription.prescription_id }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">📄 Prescription {{ prescription.prescription_id }}</h1>
+        <p class="page-subtitle">{{ prescription.created_at|date:"M d, Y h:i A" }}</p>
+    </div>
+    <div style="display:flex;gap:10px;">
+        <a href="{% url 'medflare:prescription_print' prescription.prescription_id %}" class="btn btn-primary" target="_blank">🖨️ Print / Download</a>
+        <a href="{% url 'medflare:dashboard' %}" class="btn btn-outline">← Back</a>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:24px;">
+    <div class="card fade-in">
+        <h4 style="margin-bottom:12px;color:var(--accent-primary-light);">👤 Patient Information</h4>
+        <div class="info-row"><span class="label">Name</span><span class="value">{{ prescription.patient.user.get_full_name }}</span></div>
+        <div class="info-row"><span class="label">Aadhar</span><span class="value">{{ prescription.patient.aadhar_number|aadhar_format }}</span></div>
+        <div class="info-row"><span class="label">Blood Group</span><span class="value">{{ prescription.patient.blood_group|default:"N/A" }}</span></div>
+        <div class="info-row"><span class="label">Gender</span><span class="value">{{ prescription.patient.user.get_gender_display|default:"N/A" }}</span></div>
+    </div>
+    <div class="card fade-in">
+        <h4 style="margin-bottom:12px;color:var(--accent-primary-light);">👨‍⚕️ Doctor Information</h4>
+        <div class="info-row"><span class="label">Doctor</span><span class="value">Dr. {{ prescription.doctor.user.get_full_name }}</span></div>
+        <div class="info-row"><span class="label">Specialization</span><span class="value">{{ prescription.doctor.specialization }}</span></div>
+        <div class="info-row"><span class="label">Hospital</span><span class="value">{{ prescription.hospital.name }}</span></div>
+        <div class="info-row"><span class="label">License</span><span class="value">{{ prescription.doctor.license_number }}</span></div>
+    </div>
+</div>
+
+<div class="card fade-in" style="margin-bottom:24px;">
+    <h4 style="margin-bottom:12px;color:var(--accent-primary-light);">📋 Diagnosis</h4>
+    <p style="font-size:0.95rem;line-height:1.7;margin-bottom:16px;">{{ prescription.diagnosis }}</p>
+
+    {% if prescription.problem_statements %}
+    <h5 style="margin-bottom:10px;">🎯 Problem Statements</h5>
+    <ul class="problem-list">
+        {% for ps in prescription.problem_statements %}
+        <li>{{ ps }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+
+    {% if prescription.symptoms_noted %}
+    <p style="margin-top:12px;"><strong>Symptoms:</strong> {{ prescription.symptoms_noted }}</p>
+    {% endif %}
+    {% if prescription.advice %}
+    <p style="margin-top:12px;"><strong>Advice:</strong> {{ prescription.advice }}</p>
+    {% endif %}
+</div>
+
+{% if medicines %}
+<div class="card fade-in" style="margin-bottom:24px;">
+    <h4 style="margin-bottom:16px;color:var(--accent-primary-light);">💊 Prescribed Medicines</h4>
+    <div class="table-container">
+        <table>
+            <thead><tr><th>#</th><th>Medicine</th><th>Dosage</th><th>Timing</th><th>Food</th><th>Duration</th><th>Instructions</th></tr></thead>
+            <tbody>
+            {% for med in medicines %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td><strong>{{ med.medicine.name }}</strong><br><span style="font-size:0.78rem;color:var(--text-muted);">{{ med.medicine.generic_name }}</span></td>
+                <td>{{ med.dosage }}</td>
+                <td>{{ med.get_timing_display }}</td>
+                <td>{{ med.get_food_relation_display }}</td>
+                <td>{{ med.duration_days }} days</td>
+                <td style="font-size:0.82rem;">{{ med.special_instructions|default:"—" }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% if prescription.follow_up_required %}
+<div class="card fade-in">
+    <p style="color:var(--accent-warning);">📅 <strong>Follow-up Required:</strong> {{ prescription.follow_up_date|date:"M d, Y"|default:"To be scheduled" }}</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}Book Appointment{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">📅 Book an Appointment</h1>
+</div>
+
+<div class="card" style="max-width:800px;">
+    <form method="post" id="bookingForm">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>Select Hospital</label>
+            <select class="form-control" id="hospitalSelect" onchange="loadDoctors(this.value)">
+                <option value="">— Choose a Hospital —</option>
+                {% for h in hospitals %}
+                <option value="{{ h.id }}" {% if selected_hospital == h.id|stringformat:"i" %}selected{% endif %}>{{ h.name }} — {{ h.city }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Select Doctor</label>
+            <select class="form-control" id="doctorSelect" name="doctor" onchange="loadSlots()">
+                <option value="">— Choose a Doctor —</option>
+                {% for d in doctors %}
+                <option value="{{ d.id }}">Dr. {{ d.user.get_full_name }} — {{ d.specialization }} ({{ d.available_slots_today }} slots available)</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Preferred Date</label>
+                <input type="date" class="form-control" name="date" id="dateInput" onchange="loadSlots()" min="{{ today }}">
+            </div>
+            <div class="form-group">
+                <label>Time Slot</label>
+                <select class="form-control" name="time_slot" id="slotSelect" required>
+                    <option value="">— Select date & doctor first —</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Symptoms / Reason for Visit</label>
+            <textarea class="form-control" name="symptoms" rows="3" placeholder="Describe your symptoms or reason for the appointment..."></textarea>
+        </div>
+
+        <div id="doctorInfo" style="display:none;padding:16px;background:var(--bg-glass);border-radius:8px;margin-bottom:20px;">
+            <h4 id="docInfoName" style="margin-bottom:8px;"></h4>
+            <p id="docInfoSpec" style="color:var(--text-muted);font-size:0.85rem;"></p>
+            <p id="docInfoFee" style="color:var(--accent-success);margin-top:4px;"></p>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg">✅ Confirm Booking</button>
+    </form>
+</div>
+
+<script>
+async function loadDoctors(hospitalId) {
+    if (!hospitalId) return;
+    const res = await fetch(`{% url 'medflare:api_doctors' %}?hospital_id=${hospitalId}`);
+    const data = await res.json();
+    const sel = document.getElementById('doctorSelect');
+    sel.innerHTML = '<option value="">— Choose a Doctor —</option>';
+    data.doctors.forEach(d => {
+        sel.innerHTML += `<option value="${d.id}">${d.name} — ${d.specialization} (${d.available_slots} slots)</option>`;
+    });
+}
+
+async function loadSlots() {
+    const doctorId = document.getElementById('doctorSelect').value;
+    const date = document.getElementById('dateInput').value;
+    if (!doctorId || !date) return;
+
+    const res = await fetch(`{% url 'medflare:api_slots' %}?doctor_id=${doctorId}&date=${date}`);
+    const data = await res.json();
+    const sel = document.getElementById('slotSelect');
+    sel.innerHTML = '';
+    if (data.slots.length === 0) {
+        sel.innerHTML = '<option value="">No slots available</option>';
+        return;
+    }
+    data.slots.forEach(s => {
+        if (s.available) {
+            sel.innerHTML += `<option value="${s.time}">${s.display}</option>`;
+        }
+    });
+    if (sel.options.length === 0) {
+        sel.innerHTML = '<option value="">All slots booked</option>';
+    }
+
+    // Show doctor info
+    if (data.doctor_name) {
+        document.getElementById('doctorInfo').style.display = 'block';
+        document.getElementById('docInfoName').textContent = data.doctor_name;
+    }
+}
+
+// Set min date to today
+document.getElementById('dateInput').min = new Date().toISOString().split('T')[0];
+</script>
+{% endblock %}

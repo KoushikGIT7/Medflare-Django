@@ -1,0 +1,47 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}My Appointments{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">📋 My Appointments</h1>
+    <a href="{% url 'medflare:patient_book' %}" class="btn btn-primary">📅 Book New</a>
+</div>
+<div class="card">
+    <div class="table-container">
+        <table>
+            <thead><tr><th>ID</th><th>Doctor</th><th>Hospital</th><th>Date</th><th>Time</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for apt in appointments %}
+            <tr>
+                <td style="color:var(--accent-primary-light);">{{ apt.appointment_id }}</td>
+                <td><strong>Dr. {{ apt.doctor.user.get_full_name }}</strong><br><span style="font-size:0.78rem;color:var(--text-muted);">{{ apt.doctor.specialization }}</span></td>
+                <td>{{ apt.hospital.name }}</td>
+                <td>{{ apt.date|date:"M d, Y" }}</td>
+                <td>{{ apt.time_slot|time:"h:i A" }}</td>
+                <td><span class="badge badge-{% if apt.appointment_type == 'online' %}info{% else %}warning{% endif %}">{{ apt.get_appointment_type_display }}</span></td>
+                <td><span class="badge badge-{% if apt.status == 'completed' %}success{% elif apt.status == 'confirmed' %}info{% elif apt.status == 'cancelled' %}danger{% else %}warning{% endif %}">{{ apt.get_status_display }}</span></td>
+                <td>
+                    {% if apt.status == 'booked' %}
+                    <a href="{% url 'medflare:patient_cancel' apt.appointment_id %}" class="btn btn-danger btn-sm" onclick="return confirm('Cancel?')">Cancel</a>
+                    {% elif apt.status == 'completed' %}
+                    {% if apt.prescription %}
+                    <a href="{% url 'medflare:view_prescription' apt.prescription.prescription_id %}" class="btn btn-outline btn-sm">View Rx</a>
+                    {% endif %}
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">No appointments yet. <a href="{% url 'medflare:patient_book' %}">Book one now →</a></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if appointments.has_other_pages %}
+    <div class="pagination">
+        {% if appointments.has_previous %}<a href="?page={{ appointments.previous_page_number }}">←</a>{% endif %}
+        <span class="current">{{ appointments.number }} / {{ appointments.paginator.num_pages }}</span>
+        {% if appointments.has_next %}<a href="?page={{ appointments.next_page_number }}">→</a>{% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

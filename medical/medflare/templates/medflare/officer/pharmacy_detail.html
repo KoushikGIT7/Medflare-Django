@@ -1,0 +1,46 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}{{ pharmacy.name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">💊 {{ pharmacy.name }}</h1>
+        <p class="page-subtitle">{{ pharmacy.hospital.name }} &bull; License: {{ pharmacy.license_number }}</p>
+    </div>
+    <a href="{% url 'medflare:officer_hospital_detail' pharmacy.hospital.id %}" class="btn btn-outline">← Back to Hospital</a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card green fade-in"><div class="stat-icon">💰</div><div class="stat-value">₹{{ total_revenue|floatformat:0 }}</div><div class="stat-label">Total Revenue</div></div>
+    <div class="stat-card purple fade-in"><div class="stat-icon">🧾</div><div class="stat-value">{{ total_bills }}</div><div class="stat-label">Total Bills</div></div>
+    <div class="stat-card blue fade-in"><div class="stat-icon">👤</div><div class="stat-value">{{ patient_list.count }}</div><div class="stat-label">Patients Served</div></div>
+</div>
+
+<div class="grid-2">
+    <!-- Drugs Sold -->
+    <div class="card fade-in">
+        <div class="card-header"><h3 class="card-title">🏆 Drugs Sold</h3></div>
+        {% for d in drugs_sold %}
+        <div style="display:flex;justify-content:space-between;padding:10px;border-bottom:1px solid var(--border-color);font-size:0.88rem;">
+            <span>{{ d.medicine__name }}</span>
+            <span><strong>{{ d.total_qty }}</strong> units &bull; <span style="color:var(--accent-success);">₹{{ d.total_revenue|floatformat:0 }}</span></span>
+        </div>
+        {% empty %}<div class="empty-state" style="padding:30px;"><p>No sales data.</p></div>
+        {% endfor %}
+    </div>
+
+    <!-- Patient List -->
+    <div class="card fade-in">
+        <div class="card-header"><h3 class="card-title">👥 Patients Served</h3></div>
+        <div class="table-container"><table><thead><tr><th>Name</th><th>Aadhar</th></tr></thead><tbody>
+        {% for p in patient_list %}
+        <tr>
+            <td>{{ p.user.get_full_name }}</td>
+            <td>{{ p.aadhar_number|aadhar_format }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="2" style="text-align:center;color:var(--text-muted);">No patients yet.</td></tr>
+        {% endfor %}
+        </tbody></table></div>
+    </div>
+</div>
+{% endblock %}

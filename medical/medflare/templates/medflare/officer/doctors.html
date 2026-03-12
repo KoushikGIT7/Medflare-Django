@@ -1,0 +1,26 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}All Doctors{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">👨‍⚕️ All Doctors</h1>
+    <div class="search-box"><form method="get"><input type="text" name="search" placeholder="Search doctors..." value="{{ search }}"><span class="search-icon">🔍</span></form></div>
+</div>
+<div class="card">
+    <div class="table-container"><table><thead><tr><th>Name</th><th>Hospital</th><th>Specialization</th><th>Dept</th><th>License</th><th>Exp</th><th>Fee</th></tr></thead><tbody>
+    {% for d in doctors %}
+    <tr>
+        <td><strong>Dr. {{ d.user.get_full_name }}</strong></td>
+        <td>{{ d.hospital.name }}</td>
+        <td>{{ d.specialization }}</td>
+        <td>{{ d.department.name|default:"General" }}</td>
+        <td style="font-size:0.82rem;color:var(--text-muted);">{{ d.license_number }}</td>
+        <td>{{ d.experience_years }} yrs</td>
+        <td>₹{{ d.consultation_fee }}</td>
+    </tr>
+    {% empty %}<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:40px;">No doctors found.</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+    {% if doctors.has_other_pages %}<div class="pagination">{% if doctors.has_previous %}<a href="?page={{ doctors.previous_page_number }}&search={{ search }}">←</a>{% endif %}<span class="current">{{ doctors.number }}/{{ doctors.paginator.num_pages }}</span>{% if doctors.has_next %}<a href="?page={{ doctors.next_page_number }}&search={{ search }}">→</a>{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

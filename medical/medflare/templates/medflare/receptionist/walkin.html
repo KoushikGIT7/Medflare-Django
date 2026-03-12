@@ -1,0 +1,59 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}Walk-in Booking{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">🚶 Walk-in Booking</h1>
+    <a href="{% url 'medflare:dashboard' %}" class="btn btn-outline">← Back</a>
+</div>
+
+<div class="card" style="max-width:650px;">
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>Patient Aadhar Number *</label>
+            <input type="text" name="aadhar_number" class="form-control" placeholder="Enter 12-digit Aadhar Number" maxlength="12" pattern="\d{12}" required id="aadharInput">
+        </div>
+        <div id="patientPreview" style="display:none;padding:14px;background:var(--bg-glass);border-radius:8px;margin-bottom:16px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <div class="user-avatar" id="prevAvatar" style="width:48px;height:48px;">P</div>
+                <div>
+                    <strong id="prevName"></strong>
+                    <p style="font-size:0.82rem;color:var(--text-muted);" id="prevInfo"></p>
+                </div>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Assign Doctor *</label>
+            <select name="doctor" class="form-control" required>
+                <option value="">— Select Doctor —</option>
+                {% for d in doctors %}
+                <option value="{{ d.id }}">Dr. {{ d.user.get_full_name }} — {{ d.specialization }} ({{ d.available_slots_today }} slots left)</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Symptoms (Optional)</label>
+            <textarea name="symptoms" class="form-control" rows="3" placeholder="Brief description of symptoms..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">✅ Create Walk-in Appointment</button>
+    </form>
+</div>
+
+<script>
+document.getElementById('aadharInput').addEventListener('input', async function() {
+    if (this.value.length === 12) {
+        const res = await fetch(`{% url 'medflare:api_patient_lookup' %}?aadhar=${this.value}`);
+        const data = await res.json();
+        if (data.found) {
+            document.getElementById('patientPreview').style.display = 'block';
+            document.getElementById('prevName').textContent = data.name;
+            document.getElementById('prevAvatar').textContent = data.name[0];
+            document.getElementById('prevInfo').textContent = `Blood: ${data.blood_group || 'N/A'} • ${data.gender} • ${data.phone || 'No phone'}`;
+        } else {
+            document.getElementById('patientPreview').style.display = 'none';
+        }
+    }
+});
+</script>
+{% endblock %}

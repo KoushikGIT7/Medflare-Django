@@ -1,0 +1,28 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}Patient Queue{% endblock %}
+{% block content %}
+<div class="page-header"><h1 class="page-title">📋 Patient Queue</h1></div>
+{% if queue %}
+<div class="card">
+    <div class="table-container">
+        <table>
+            <thead><tr><th>#</th><th>Patient</th><th>Doctor</th><th>Time</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for apt in queue %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td><strong>{{ apt.patient.user.get_full_name }}</strong><br><span style="font-size:0.78rem;color:var(--text-muted);">{{ apt.patient.aadhar_number|aadhar_format }}</span></td>
+                <td>Dr. {{ apt.doctor.user.get_full_name }}</td>
+                <td>{{ apt.time_slot|time:"h:i A" }}</td>
+                <td><span class="badge badge-{% if apt.status == 'in_progress' %}primary{% else %}info{% endif %}">{{ apt.get_status_display }}</span></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="empty-state"><div class="empty-icon">📋</div><h3>Queue is empty</h3><p>No confirmed patients in queue.</p></div>
+{% endif %}
+{% endblock %}

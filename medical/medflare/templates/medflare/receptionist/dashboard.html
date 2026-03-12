@@ -1,0 +1,56 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}Reception Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">🏥 Reception Dashboard</h1>
+        <p class="page-subtitle">{{ profile.hospital.name }} — {{ profile.get_shift_display }}</p>
+    </div>
+    <a href="{% url 'medflare:receptionist_walkin' %}" class="btn btn-primary">🚶 Walk-in Booking</a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card purple fade-in"><div class="stat-icon">📅</div><div class="stat-value">{{ total_today }}</div><div class="stat-label">Total Today</div></div>
+    <div class="stat-card orange fade-in"><div class="stat-icon">⏳</div><div class="stat-value">{{ pending_online }}</div><div class="stat-label">Pending Verify</div></div>
+    <div class="stat-card green fade-in"><div class="stat-icon">✅</div><div class="stat-value">{{ confirmed_count }}</div><div class="stat-label">Confirmed</div></div>
+    <div class="stat-card blue fade-in"><div class="stat-icon">🚶</div><div class="stat-value">{{ walkin_count }}</div><div class="stat-label">Walk-ins</div></div>
+</div>
+
+<div class="quick-actions">
+    <a href="{% url 'medflare:receptionist_walkin' %}" class="btn btn-primary btn-sm">🚶 New Walk-in</a>
+    <a href="{% url 'medflare:receptionist_verify' %}" class="btn btn-warning btn-sm">✅ Verify Online ({{ pending_online }})</a>
+    <a href="{% url 'medflare:receptionist_queue' %}" class="btn btn-outline btn-sm">📋 Patient Queue</a>
+</div>
+
+<div class="card fade-in">
+    <div class="card-header">
+        <h3 class="card-title">📋 Today's Appointments</h3>
+    </div>
+    <div class="table-container">
+        <table>
+            <thead><tr><th>ID</th><th>Patient</th><th>Aadhar</th><th>Doctor</th><th>Time</th><th>Type</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for apt in today_appointments %}
+            <tr>
+                <td style="color:var(--accent-primary-light);">{{ apt.appointment_id }}</td>
+                <td>{{ apt.patient.user.get_full_name }}</td>
+                <td>{{ apt.patient.aadhar_number|aadhar_format }}</td>
+                <td>Dr. {{ apt.doctor.user.get_full_name }}</td>
+                <td>{{ apt.time_slot|time:"h:i A" }}</td>
+                <td><span class="badge badge-{% if apt.appointment_type == 'online' %}info{% else %}warning{% endif %}">{{ apt.get_appointment_type_display }}</span></td>
+                <td><span class="badge badge-{% if apt.status == 'completed' %}success{% elif apt.status == 'confirmed' %}info{% elif apt.status == 'cancelled' %}danger{% else %}warning{% endif %}">{{ apt.get_status_display }}</span></td>
+                <td>
+                    {% if apt.appointment_type == 'online' and apt.status == 'booked' %}
+                    <a href="{% url 'medflare:receptionist_confirm' apt.appointment_id %}" class="btn btn-success btn-sm">✅ Verify</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">No appointments today.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

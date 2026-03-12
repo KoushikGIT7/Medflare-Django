@@ -1,0 +1,140 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register | MedFlare</title>
+    <link rel="stylesheet" href="{% static 'medflare/css/style.css' %}">
+</head>
+<body>
+    <div class="auth-page">
+        <div class="auth-card wide">
+            <div class="auth-header">
+                <a href="{% url 'medflare:landing' %}" style="display:inline-flex;align-items:center;gap:8px;font-size:1.3rem;font-weight:800;color:var(--text-primary);margin-bottom:24px;">
+                    <span style="width:36px;height:36px;background:var(--gradient-primary);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;">🏥</span>
+                    MedFlare
+                </a>
+                <h1>Patient Registration</h1>
+                <p>Create your healthcare account with your Aadhar number</p>
+            </div>
+
+            {% if messages %}
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+            {% endif %}
+
+            <form method="post" action="{% url 'medflare:register' %}">
+                {% csrf_token %}
+
+                <h3 style="font-size:0.95rem;color:var(--accent-primary-light);margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--border-color);">Personal Information</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>First Name *</label>
+                        {{ user_form.first_name }}
+                        {{ user_form.first_name.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label>Last Name *</label>
+                        {{ user_form.last_name }}
+                        {{ user_form.last_name.errors }}
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Username *</label>
+                        {{ user_form.username }}
+                        {{ user_form.username.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label>Email *</label>
+                        {{ user_form.email }}
+                        {{ user_form.email.errors }}
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Phone Number</label>
+                        {{ user_form.phone }}
+                    </div>
+                    <div class="form-group">
+                        <label>Date of Birth</label>
+                        {{ user_form.date_of_birth }}
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Gender</label>
+                        {{ user_form.gender }}
+                    </div>
+                    <div class="form-group">
+                        <label>City</label>
+                        {{ user_form.city }}
+                    </div>
+                </div>
+
+                <h3 style="font-size:0.95rem;color:var(--accent-primary-light);margin:24px 0 16px;padding-bottom:8px;border-bottom:1px solid var(--border-color);">Medical Information</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Aadhar Number * (12 digits)</label>
+                        {{ patient_form.aadhar_number }}
+                        {{ patient_form.aadhar_number.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label>Blood Group</label>
+                        {{ patient_form.blood_group }}
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Height (cm)</label>
+                        {{ patient_form.height_cm }}
+                    </div>
+                    <div class="form-group">
+                        <label>Weight (kg)</label>
+                        {{ patient_form.weight_kg }}
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Known Allergies</label>
+                    {{ patient_form.allergies }}
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Emergency Contact Name</label>
+                        {{ patient_form.emergency_contact_name }}
+                    </div>
+                    <div class="form-group">
+                        <label>Emergency Contact Phone</label>
+                        {{ patient_form.emergency_contact_phone }}
+                    </div>
+                </div>
+
+                <h3 style="font-size:0.95rem;color:var(--accent-primary-light);margin:24px 0 16px;padding-bottom:8px;border-bottom:1px solid var(--border-color);">Account Security</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Password *</label>
+                        {{ user_form.password1 }}
+                        {{ user_form.password1.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label>Confirm Password *</label>
+                        {{ user_form.password2 }}
+                        {{ user_form.password2.errors }}
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top:16px;">
+                    🚀 Register Account
+                </button>
+            </form>
+
+            <p style="text-align:center; margin-top:24px; color:var(--text-secondary); font-size:0.9rem;">
+                Already have an account?
+                <a href="{% url 'medflare:login' %}" style="color:var(--accent-primary-light); font-weight:600;">Sign In</a>
+            </p>
+        </div>
+    </div>
+</body>
+</html>

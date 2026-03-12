@@ -1,0 +1,38 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}Health Officer Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">📊 Health Officer Dashboard</h1>
+    <p class="page-subtitle">System-wide healthcare analytics and hospital management</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card purple fade-in"><div class="stat-icon">🏥</div><div class="stat-value">{{ hospitals.count }}</div><div class="stat-label">Hospitals</div></div>
+    <div class="stat-card blue fade-in"><div class="stat-icon">👨‍⚕️</div><div class="stat-value">{{ total_doctors }}</div><div class="stat-label">Doctors</div></div>
+    <div class="stat-card green fade-in"><div class="stat-icon">👥</div><div class="stat-value">{{ total_patients }}</div><div class="stat-label">Patients</div></div>
+    <div class="stat-card orange fade-in"><div class="stat-icon">📅</div><div class="stat-value">{{ total_appointments }}</div><div class="stat-label">Appointments</div></div>
+    <div class="stat-card red fade-in"><div class="stat-icon">✅</div><div class="stat-value">{{ completed_appointments }}</div><div class="stat-label">Completed</div></div>
+    <div class="stat-card blue fade-in"><div class="stat-icon">💊</div><div class="stat-value">{{ total_pharmacies }}</div><div class="stat-label">Pharmacies</div></div>
+</div>
+
+<h2 style="font-size:1.3rem;font-weight:700;margin-bottom:20px;">🏥 Hospitals Overview</h2>
+<div class="grid-3">
+    {% for h in hospitals %}
+    <a href="{% url 'medflare:officer_hospital_detail' h.id %}" class="hospital-card fade-in" style="text-decoration:none;color:inherit;">
+        <div style="display:flex;justify-content:space-between;align-items:start;">
+            <h3>{{ h.name }}</h3>
+            <span class="badge badge-{% if h.hospital_type == 'government' %}info{% elif h.hospital_type == 'private' %}primary{% else %}success{% endif %}">{{ h.get_hospital_type_display }}</span>
+        </div>
+        <div class="hospital-meta">📍 {{ h.city }}, {{ h.state }} &bull; 📞 {{ h.phone }}</div>
+        <div class="hospital-stats">
+            <div class="hs-item"><div class="hs-value">{{ h.doctor_count }}</div><div class="hs-label">Doctors</div></div>
+            <div class="hs-item"><div class="hs-value">{{ h.total_beds }}</div><div class="hs-label">Beds</div></div>
+            <div class="hs-item"><div class="hs-value">{{ h.departments.count }}</div><div class="hs-label">Depts</div></div>
+        </div>
+    </a>
+    {% empty %}
+    <div class="empty-state" style="grid-column:span 3;"><div class="empty-icon">🏥</div><h3>No hospitals registered</h3></div>
+    {% endfor %}
+</div>
+{% endblock %}

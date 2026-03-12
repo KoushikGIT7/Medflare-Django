@@ -1,0 +1,58 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}Pharmacy Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">💊 Pharmacy Dashboard</h1>
+        <p class="page-subtitle">{{ pharmacy.name }} — {{ pharmacy.hospital.name }}</p>
+    </div>
+    <a href="{% url 'medflare:pharmacist_dispense' %}" class="btn btn-primary">💊 Dispense Medicine</a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card green fade-in"><div class="stat-icon">💰</div><div class="stat-value">₹{{ today_revenue|floatformat:0 }}</div><div class="stat-label">Today's Revenue</div></div>
+    <div class="stat-card purple fade-in"><div class="stat-icon">🧾</div><div class="stat-value">{{ today_bill_count }}</div><div class="stat-label">Bills Today</div></div>
+    <div class="stat-card blue fade-in"><div class="stat-icon">📦</div><div class="stat-value">{{ total_stock_items }}</div><div class="stat-label">Stock Items</div></div>
+    <div class="stat-card red fade-in"><div class="stat-icon">⚠️</div><div class="stat-value">{{ low_stock_count }}</div><div class="stat-label">Low Stock</div></div>
+</div>
+
+<div class="grid-2">
+    <!-- Low Stock Alert -->
+    <div class="card fade-in">
+        <div class="card-header">
+            <h3 class="card-title">⚠️ Low Stock Alert</h3>
+            <a href="{% url 'medflare:pharmacist_stock' %}" class="btn btn-outline btn-sm">Manage Stock</a>
+        </div>
+        {% for s in low_stock %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--bg-glass);border-radius:8px;margin-bottom:6px;">
+            <div>
+                <strong>{{ s.medicine.name }}</strong>
+                <span style="font-size:0.78rem;color:var(--text-muted);">{{ s.medicine.get_category_display }}</span>
+            </div>
+            <span class="stock-low">{{ s.quantity }} left</span>
+        </div>
+        {% empty %}
+        <div class="empty-state" style="padding:30px;"><div class="empty-icon">✅</div><h3>All stocked up!</h3></div>
+        {% endfor %}
+    </div>
+
+    <!-- Most Sold Drugs -->
+    <div class="card fade-in">
+        <div class="card-header">
+            <h3 class="card-title">🏆 Most Sold Drugs (30 Days)</h3>
+        </div>
+        {% for d in most_sold %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid var(--border-color);">
+            <div style="display:flex;align-items:center;gap:10px;">
+                <span style="width:24px;height:24px;border-radius:50%;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;color:white;">{{ forloop.counter }}</span>
+                <span>{{ d.medicine__name }}</span>
+            </div>
+            <span style="color:var(--accent-success);font-weight:600;">{{ d.total_qty }} units</span>
+        </div>
+        {% empty %}
+        <div class="empty-state" style="padding:30px;"><p>No sales data yet.</p></div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

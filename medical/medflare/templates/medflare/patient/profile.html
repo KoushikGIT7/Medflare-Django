@@ -1,0 +1,70 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">👤 My Profile</h1>
+</div>
+<div class="grid-2">
+    <div class="card fade-in">
+        <h3 class="card-title" style="margin-bottom:20px;">Personal Information</h3>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="form-row">
+                <div class="form-group"><label>First Name</label>{{ user_form.first_name }}</div>
+                <div class="form-group"><label>Last Name</label>{{ user_form.last_name }}</div>
+            </div>
+            <div class="form-group"><label>Email</label>{{ user_form.email }}</div>
+            <div class="form-row">
+                <div class="form-group"><label>Phone</label>{{ user_form.phone }}</div>
+                <div class="form-group"><label>City</label>{{ user_form.city }}</div>
+            </div>
+            <div class="form-group"><label>Address</label>{{ user_form.address }}</div>
+            <div class="form-row">
+                <div class="form-group"><label>State</label>{{ user_form.state }}</div>
+                <div class="form-group"><label>Pincode</label>{{ user_form.pincode }}</div>
+            </div>
+            <div class="form-group"><label>Profile Photo</label>{{ user_form.avatar }}</div>
+            <h3 class="card-title" style="margin:24px 0 16px;padding-top:16px;border-top:1px solid var(--border-color);">Medical Information</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Blood Group</label>
+                    <select name="blood_group" class="form-control">
+                        <option value="">Select</option>
+                        {% for bg in "A+,A-,B+,B-,O+,O-,AB+,AB-"|make_list %}{% endfor %}
+                        <option value="A+" {% if profile.blood_group == "A+" %}selected{% endif %}>A+</option>
+                        <option value="A-" {% if profile.blood_group == "A-" %}selected{% endif %}>A-</option>
+                        <option value="B+" {% if profile.blood_group == "B+" %}selected{% endif %}>B+</option>
+                        <option value="B-" {% if profile.blood_group == "B-" %}selected{% endif %}>B-</option>
+                        <option value="O+" {% if profile.blood_group == "O+" %}selected{% endif %}>O+</option>
+                        <option value="O-" {% if profile.blood_group == "O-" %}selected{% endif %}>O-</option>
+                        <option value="AB+" {% if profile.blood_group == "AB+" %}selected{% endif %}>AB+</option>
+                        <option value="AB-" {% if profile.blood_group == "AB-" %}selected{% endif %}>AB-</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Height (cm)</label><input type="number" name="height_cm" class="form-control" value="{{ profile.height_cm|default:'' }}"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Weight (kg)</label><input type="number" name="weight_kg" class="form-control" value="{{ profile.weight_kg|default:'' }}"></div>
+                <div class="form-group"><label>Emergency Contact Name</label><input type="text" name="emergency_contact_name" class="form-control" value="{{ profile.emergency_contact_name }}"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Emergency Contact Phone</label><input type="text" name="emergency_contact_phone" class="form-control" value="{{ profile.emergency_contact_phone }}"></div>
+                <div class="form-group"></div>
+            </div>
+            <div class="form-group"><label>Allergies</label><textarea name="allergies" class="form-control" rows="2">{{ profile.allergies }}</textarea></div>
+            <button type="submit" class="btn btn-primary">💾 Update Profile</button>
+        </form>
+    </div>
+
+    <div>
+        <div class="card fade-in" style="margin-bottom:20px;">
+            <h3 class="card-title" style="margin-bottom:16px;">📊 Health Snapshot</h3>
+            <div class="info-row"><span class="label">Aadhar Number</span><span class="value">{{ profile.aadhar_number|aadhar_format }}</span></div>
+            <div class="info-row"><span class="label">Blood Group</span><span class="value">{{ profile.blood_group|default:"Not set" }}</span></div>
+            {% if profile.bmi %}<div class="info-row"><span class="label">BMI</span><span class="value">{{ profile.bmi }}</span></div>{% endif %}
+            {% if profile.chronic_conditions %}<div class="info-row"><span class="label">Chronic Conditions</span><span class="value" style="color:var(--accent-warning);">{{ profile.chronic_conditions }}</span></div>{% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

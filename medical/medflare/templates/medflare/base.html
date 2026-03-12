@@ -1,0 +1,110 @@
+{% load static %}
+{% load medflare_tags %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="MedFlare - Digital Healthcare & Hospitality Application. Access patient data across hospitals.">
+    <title>{% block title %}MedFlare{% endblock %} | Digital Healthcare</title>
+    <link rel="stylesheet" href="{% static 'medflare/css/style.css' %}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏥</text></svg>">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% block body %}
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a href="{% url 'medflare:dashboard' %}" class="sidebar-brand">
+                    <span class="brand-dot">🏥</span>
+                    MedFlare
+                </a>
+            </div>
+            <nav class="sidebar-nav">
+                {% block sidebar_nav %}
+                <div class="nav-section-title">Main</div>
+                <a href="{% url 'medflare:dashboard' %}" class="nav-link active">
+                    <span class="nav-icon">📊</span> Dashboard
+                </a>
+
+                {% if user.role == 'doctor' %}
+                <div class="nav-section-title">Doctor</div>
+                <a href="{% url 'medflare:doctor_lookup' %}" class="nav-link"><span class="nav-icon">🔍</span> Patient Lookup</a>
+                <a href="{% url 'medflare:doctor_appointments' %}" class="nav-link"><span class="nav-icon">📅</span> Appointments</a>
+                <a href="{% url 'medflare:doctor_patients' %}" class="nav-link"><span class="nav-icon">👥</span> My Patients</a>
+
+                {% elif user.role == 'patient' %}
+                <div class="nav-section-title">Patient</div>
+                <a href="{% url 'medflare:patient_book' %}" class="nav-link"><span class="nav-icon">📅</span> Book Appointment</a>
+                <a href="{% url 'medflare:patient_appointments' %}" class="nav-link"><span class="nav-icon">📋</span> My Appointments</a>
+                <a href="{% url 'medflare:patient_health_records' %}" class="nav-link"><span class="nav-icon">📄</span> Health Records</a>
+                <a href="{% url 'medflare:patient_profile' %}" class="nav-link"><span class="nav-icon">👤</span> My Profile</a>
+
+                {% elif user.role == 'receptionist' %}
+                <div class="nav-section-title">Reception</div>
+                <a href="{% url 'medflare:receptionist_walkin' %}" class="nav-link"><span class="nav-icon">🚶</span> Walk-in Booking</a>
+                <a href="{% url 'medflare:receptionist_verify' %}" class="nav-link"><span class="nav-icon">✅</span> Verify Bookings</a>
+                <a href="{% url 'medflare:receptionist_queue' %}" class="nav-link"><span class="nav-icon">📋</span> Patient Queue</a>
+
+                {% elif user.role == 'pharmacist' %}
+                <div class="nav-section-title">Pharmacy</div>
+                <a href="{% url 'medflare:pharmacist_dispense' %}" class="nav-link"><span class="nav-icon">💊</span> Dispense Medicine</a>
+                <a href="{% url 'medflare:pharmacist_stock' %}" class="nav-link"><span class="nav-icon">📦</span> Stock Management</a>
+                <a href="{% url 'medflare:pharmacist_bills' %}" class="nav-link"><span class="nav-icon">🧾</span> Billing History</a>
+
+                {% elif user.role == 'health_officer' %}
+                <div class="nav-section-title">Administration</div>
+                <a href="{% url 'medflare:officer_doctors' %}" class="nav-link"><span class="nav-icon">👨‍⚕️</span> All Doctors</a>
+                <a href="{% url 'medflare:officer_patients' %}" class="nav-link"><span class="nav-icon">👥</span> All Patients</a>
+                {% endif %}
+                {% endblock %}
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">{{ user.first_name|first|default:"U" }}</div>
+                    <div class="user-meta">
+                        <div class="user-name">{{ user.get_full_name|default:user.username }}</div>
+                        <div class="user-role">{{ user.get_role_display }}</div>
+                    </div>
+                </div>
+                <a href="{% url 'medflare:logout' %}" class="nav-link" style="margin-top:10px;color:var(--accent-danger);">
+                    <span class="nav-icon">🚪</span> Logout
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            {% if messages %}
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} fade-in">
+                {% if message.tags == 'success' %}✅{% elif message.tags == 'error' %}❌{% else %}ℹ️{% endif %}
+                {{ message }}
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Mobile menu toggle -->
+    <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+    {% endblock %}
+
+    {% block extra_js %}{% endblock %}
+
+    <script>
+        // Auto-hide alerts after 5 seconds
+        document.querySelectorAll('.alert').forEach(alert => {
+            setTimeout(() => {
+                alert.style.opacity = '0';
+                alert.style.transform = 'translateY(-10px)';
+                setTimeout(() => alert.remove(), 300);
+            }, 5000);
+        });
+    </script>
+</body>
+</html>

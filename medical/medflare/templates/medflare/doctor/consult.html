@@ -1,0 +1,483 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}Consultation{% endblock %}
+
+{% block extra_css %}
+<style>
+    .vital-inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+    .vital-input { padding: 10px; background: var(--bg-glass); border: 1px solid var(--border-color); border-radius: 8px; }
+    .vital-input label { display: block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px; }
+    .vital-input input { width: 100%; padding: 6px; background: transparent; border: none; color: var(--text-primary); font-size: 0.9rem; }
+    .vital-input input:focus { outline: none; }
+    .lang-grid { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+    .lang-chip { padding: 4px 12px; border-radius: 100px; font-size: 0.78rem; background: var(--bg-glass); border: 1px solid var(--border-color); cursor: pointer; transition: var(--transition); color: var(--text-secondary); }
+    .lang-chip.active { background: rgba(99,102,241,0.2); border-color: var(--accent-primary); color: var(--accent-primary-light); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">🩺 Consultation</h1>
+        <p class="page-subtitle">{{ appointment.appointment_id }} — {{ appointment.date|date:"M d, Y" }} at {{ appointment.time_slot|time:"h:i A" }}</p>
+    </div>
+    <a href="{% url 'medflare:dashboard' %}" class="btn btn-outline">← Back to Dashboard</a>
+</div>
+
+<div class="consultation-grid">
+    <!-- Patient Sidebar -->
+    <div class="patient-sidebar">
+        <div class="patient-info-card">
+            <div class="patient-avatar">{{ patient.user.first_name|first }}</div>
+            <h3 style="text-align:center;margin-bottom:4px;">{{ patient.user.get_full_name }}</h3>
+            <p style="text-align:center;color:var(--text-muted);font-size:0.85rem;margin-bottom:16px;">Aadhar: {{ patient.aadhar_number|aadhar_format }}</p>
+
+            <div class="info-row"><span class="label">Blood Group</span><span class="value">{{ patient.blood_group|default:"N/A" }}</span></div>
+            <div class="info-row"><span class="label">Gender</span><span class="value">{{ patient.user.get_gender_display|default:"N/A" }}</span></div>
+            {% if patient.user.date_of_birth %}
+            <div class="info-row"><span class="label">DOB</span><span class="value">{{ patient.user.date_of_birth|date:"M d, Y" }}</span></div>
+            {% endif %}
+            {% if patient.bmi %}
+            <div class="info-row"><span class="label">BMI</span><span class="value">{{ patient.bmi }}</span></div>
+            {% endif %}
+            {% if patient.allergies %}
+            <div class="info-row"><span class="label">Allergies</span><span class="value" style="color:var(--accent-danger);">{{ patient.allergies }}</span></div>
+            {% endif %}
+            {% if patient.chronic_conditions %}
+            <div class="info-row"><span class="label">Chronic</span><span class="value" style="color:var(--accent-warning);">{{ patient.chronic_conditions }}</span></div>
+            {% endif %}
+        </div>
+
+        <!-- Vital Signs -->
+        <div class="card" style="margin-bottom:16px;">
+            <h4 style="margin-bottom:12px;font-size:0.95rem;">🫀 Vital Signs</h4>
+            <div class="vital-inputs">
+                <div class="vital-input">
+                    <label>BP (mmHg)</label>
+                    <input type="text" id="vital-bp" placeholder="120/80">
+                </div>
+                <div class="vital-input">
+                    <label>Temp (°F)</label>
+                    <input type="text" id="vital-temp" placeholder="98.6">
+                </div>
+                <div class="vital-input">
+                    <label>Pulse</label>
+                    <input type="text" id="vital-pulse" placeholder="72">
+                </div>
+                <div class="vital-input">
+                    <label>SpO2 (%)</label>
+                    <input type="text" id="vital-spo2" placeholder="98">
+                </div>
+                <div class="vital-input">
+                    <label>Weight (kg)</label>
+                    <input type="text" id="vital-weight" placeholder="{{ patient.weight_kg|default:'' }}">
+                </div>
+                <div class="vital-input">
+                    <label>RR (/min)</label>
+                    <input type="text" id="vital-rr" placeholder="16">
+                </div>
+            </div>
+        </div>
+
+        <!-- Past History -->
+        {% if patient_history %}
+        <div class="card">
+            <h4 style="margin-bottom:12px;font-size:0.95rem;">📋 Past Prescriptions</h4>
+            {% for rx in patient_history %}
+            <div style="padding:10px;background:var(--bg-glass);border-radius:8px;margin-bottom:8px;font-size:0.82rem;">
+                <div style="display:flex;justify-content:space-between;">
+                    <span style="color:var(--accent-primary-light);">{{ rx.prescription_id }}</span>
+                    <span style="color:var(--text-muted);">{{ rx.created_at|date:"M d, Y" }}</span>
+                </div>
+                <p style="color:var(--text-secondary);margin-top:4px;">{{ rx.diagnosis|truncatechars:80 }}</p>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Main Consultation Area -->
+    <div>
+        <!-- AI Conversation Section -->
+        <div class="ai-section fade-in">
+            <div class="ai-header">
+                <div>
+                    <span class="ai-badge">🤖 AI-Powered Analysis</span>
+                    <p style="color:var(--text-muted);font-size:0.82rem;margin-top:6px;">Real-time conversation analysis with Gemini AI</p>
+                </div>
+                <button id="recordBtn" class="recording-btn idle" onclick="toggleRecording()">
+                    🎤 Record
+                </button>
+            </div>
+
+            <div class="lang-grid">
+                <span class="lang-chip active" onclick="setLang(this,'en')">English</span>
+                <span class="lang-chip" onclick="setLang(this,'hi')">Hindi</span>
+                <span class="lang-chip" onclick="setLang(this,'ta')">Tamil</span>
+                <span class="lang-chip" onclick="setLang(this,'te')">Telugu</span>
+                <span class="lang-chip" onclick="setLang(this,'kn')">Kannada</span>
+                <span class="lang-chip" onclick="setLang(this,'ml')">Malayalam</span>
+                <span class="lang-chip" onclick="setLang(this,'bn')">Bengali</span>
+                <span class="lang-chip" onclick="setLang(this,'mr')">Marathi</span>
+                <span class="lang-chip" onclick="setLang(this,'gu')">Gujarati</span>
+            </div>
+
+            <div id="transcriptBox" class="transcript-box">
+                <p style="color:var(--text-muted);font-style:italic;">Click "Record" to start capturing the conversation. Speech will be transcribed in real-time.</p>
+            </div>
+
+            <div style="display:flex;gap:10px;">
+                <button class="btn btn-primary" onclick="analyzeConversation()" id="analyzeBtn" disabled>
+                    🤖 Analyze with AI
+                </button>
+                <button class="btn btn-outline" onclick="clearTranscript()">Clear</button>
+            </div>
+
+            <div id="aiResults" class="ai-results" style="display:none;">
+                <h4 style="margin-bottom:12px;color:var(--accent-primary-light);">📊 AI Analysis Results</h4>
+                <div id="problemStatements"></div>
+                <div id="diagnosisSummary" style="padding:16px;background:var(--bg-glass);border-radius:8px;margin-top:12px;font-size:0.9rem;"></div>
+            </div>
+        </div>
+
+        <!-- Symptoms / Diagnosis -->
+        <div class="card fade-in" style="margin-bottom:24px;">
+            <h3 class="card-title" style="margin-bottom:16px;">📝 Diagnosis & Notes</h3>
+            <div class="form-group">
+                <label>Symptoms</label>
+                <textarea class="form-control" id="symptoms" rows="2" placeholder="Patient's symptoms...">{{ appointment.symptoms }}</textarea>
+            </div>
+            <div class="form-group">
+                <label>Diagnosis</label>
+                <textarea class="form-control" id="diagnosis" rows="3" placeholder="Enter diagnosis or use AI analysis above..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Advice / Instructions</label>
+                <textarea class="form-control" id="advice" rows="2" placeholder="Medical advice for the patient..."></textarea>
+            </div>
+        </div>
+
+        <!-- Medicine Selection -->
+        <div class="card fade-in" style="margin-bottom:24px;">
+            <h3 class="card-title" style="margin-bottom:16px;">💊 Prescribe Medicines</h3>
+            <div class="medicine-search">
+                <input type="text" id="medicineSearch" placeholder="🔍 Search medicine by name..." onkeyup="searchMedicine(this.value)">
+                <div id="medicineDropdown" class="medicine-dropdown"></div>
+            </div>
+            <div id="prescribedList" class="prescribed-list"></div>
+        </div>
+
+        <!-- Follow-up -->
+        <div class="card fade-in" style="margin-bottom:24px;">
+            <h3 class="card-title" style="margin-bottom:16px;">📅 Follow-up</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="followUpCheck" style="margin-right:8px;">
+                        Follow-up Required
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label>Follow-up Date</label>
+                    <input type="date" class="form-control" id="followUpDate">
+                </div>
+            </div>
+        </div>
+
+        <!-- Generate Prescription -->
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-lg" onclick="generatePrescription()" id="generateBtn">
+                📄 Generate Prescription
+            </button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const APPOINTMENT_ID = '{{ appointment.appointment_id }}';
+let isRecording = false;
+let recognition = null;
+let transcript = '';
+let selectedLang = 'en';
+let prescribedMedicines = [];
+let aiData = null;
+
+// Language mapping for Web Speech API
+const langMap = {
+    'en': 'en-US', 'hi': 'hi-IN', 'ta': 'ta-IN', 'te': 'te-IN',
+    'kn': 'kn-IN', 'ml': 'ml-IN', 'bn': 'bn-IN', 'mr': 'mr-IN', 'gu': 'gu-IN'
+};
+
+function setLang(el, lang) {
+    document.querySelectorAll('.lang-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    selectedLang = lang;
+}
+
+function toggleRecording() {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+        alert('Speech recognition is not supported in your browser. Please use Chrome.');
+        return;
+    }
+
+    if (isRecording) {
+        stopRecording();
+    } else {
+        startRecording();
+    }
+}
+
+function startRecording() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = langMap[selectedLang] || 'en-US';
+
+    recognition.onresult = (e) => {
+        let interim = '';
+        let finalT = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+            if (e.results[i].isFinal) {
+                finalT += e.results[i][0].transcript + ' ';
+            } else {
+                interim += e.results[i][0].transcript;
+            }
+        }
+        if (finalT) transcript += finalT;
+        document.getElementById('transcriptBox').innerHTML =
+            '<p>' + transcript + '</p>' +
+            (interim ? '<p style="color:var(--accent-primary-light);font-style:italic;">' + interim + '</p>' : '');
+        document.getElementById('analyzeBtn').disabled = false;
+    };
+
+    recognition.onerror = (e) => {
+        console.error('Speech error:', e.error);
+        if (e.error !== 'no-speech') stopRecording();
+    };
+
+    recognition.onend = () => {
+        if (isRecording) recognition.start(); // Auto-restart
+    };
+
+    recognition.start();
+    isRecording = true;
+    const btn = document.getElementById('recordBtn');
+    btn.className = 'recording-btn recording';
+    btn.innerHTML = '⏹ Stop';
+}
+
+function stopRecording() {
+    if (recognition) recognition.stop();
+    isRecording = false;
+    const btn = document.getElementById('recordBtn');
+    btn.className = 'recording-btn idle';
+    btn.innerHTML = '🎤 Record';
+}
+
+function clearTranscript() {
+    transcript = '';
+    document.getElementById('transcriptBox').innerHTML =
+        '<p style="color:var(--text-muted);font-style:italic;">Transcript cleared. Click Record to start again.</p>';
+    document.getElementById('analyzeBtn').disabled = true;
+    document.getElementById('aiResults').style.display = 'none';
+}
+
+async function analyzeConversation() {
+    if (!transcript.trim()) {
+        alert('No conversation recorded. Please record first.');
+        return;
+    }
+
+    const btn = document.getElementById('analyzeBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Analyzing...';
+
+    try {
+        const res = await fetch('{% url "medflare:ai_analyze" %}', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+            body: JSON.stringify({transcript: transcript, language: selectedLang})
+        });
+        const data = await res.json();
+
+        if (data.success && data.data) {
+            aiData = data.data;
+            const results = document.getElementById('aiResults');
+            results.style.display = 'block';
+
+            // Problem statements
+            const ps = document.getElementById('problemStatements');
+            ps.innerHTML = '<h5 style="margin-bottom:8px;font-size:0.9rem;">🎯 Problem Statements</h5><ul class="problem-list">';
+            (data.data.problem_statements || []).forEach(p => {
+                ps.innerHTML += '<li>' + p + '</li>';
+            });
+            ps.innerHTML += '</ul>';
+
+            // Summary
+            document.getElementById('diagnosisSummary').innerHTML =
+                '<strong>📋 Summary:</strong><br>' + (data.data.diagnosis_summary || '') +
+                '<br><br><strong>Severity:</strong> <span class="badge badge-' +
+                (data.data.severity === 'severe' ? 'danger' : data.data.severity === 'moderate' ? 'warning' : 'success') +
+                '">' + (data.data.severity || 'N/A') + '</span>';
+
+            // Auto-fill diagnosis
+            document.getElementById('diagnosis').value = data.data.diagnosis_summary || '';
+            document.getElementById('advice').value = data.data.advice || '';
+        }
+    } catch (err) {
+        alert('AI analysis failed: ' + err.message);
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = '🤖 Analyze with AI';
+}
+
+// Medicine search
+let searchTimeout;
+function searchMedicine(query) {
+    clearTimeout(searchTimeout);
+    const dropdown = document.getElementById('medicineDropdown');
+    if (query.length < 2) {
+        dropdown.classList.remove('show');
+        return;
+    }
+    searchTimeout = setTimeout(async () => {
+        const res = await fetch(`{% url 'medflare:api_medicines' %}?q=${encodeURIComponent(query)}`);
+        const data = await res.json();
+        if (data.medicines.length > 0) {
+            dropdown.innerHTML = data.medicines.map(m =>
+                `<div class="medicine-item" onclick="addMedicine(${m.id}, '${m.name.replace(/'/g,"\\'")}', '${m.category}', '${m.strength}')">
+                    <strong>${m.name}</strong> <span style="color:var(--text-muted);font-size:0.8rem;">${m.category} - ${m.strength || 'N/A'}</span>
+                    ${m.generic_name ? '<br><span style="font-size:0.78rem;color:var(--text-muted);">' + m.generic_name + '</span>' : ''}
+                </div>`
+            ).join('');
+            dropdown.classList.add('show');
+        } else {
+            dropdown.innerHTML = '<div class="medicine-item" style="color:var(--text-muted);">No medicines found</div>';
+            dropdown.classList.add('show');
+        }
+    }, 300);
+}
+
+function addMedicine(id, name, category, strength) {
+    if (prescribedMedicines.find(m => m.id === id)) return;
+
+    prescribedMedicines.push({id, name, category, strength, dosage: '1 tablet', timing: 'morning_afternoon_night', food: 'after', duration: 5, qty: 1, instructions: ''});
+    renderPrescribedList();
+    document.getElementById('medicineDropdown').classList.remove('show');
+    document.getElementById('medicineSearch').value = '';
+}
+
+function removeMedicine(id) {
+    prescribedMedicines = prescribedMedicines.filter(m => m.id !== id);
+    renderPrescribedList();
+}
+
+function renderPrescribedList() {
+    const list = document.getElementById('prescribedList');
+    if (prescribedMedicines.length === 0) {
+        list.innerHTML = '';
+        return;
+    }
+    list.innerHTML = prescribedMedicines.map((m, i) => `
+        <div class="prescribed-item">
+            <div>
+                <strong>${m.name}</strong>
+                <span style="font-size:0.78rem;color:var(--text-muted);">(${m.category})</span>
+            </div>
+            <select onchange="prescribedMedicines[${i}].timing=this.value">
+                <option value="morning"${m.timing==='morning'?' selected':''}>Morning</option>
+                <option value="afternoon"${m.timing==='afternoon'?' selected':''}>Afternoon</option>
+                <option value="night"${m.timing==='night'?' selected':''}>Night</option>
+                <option value="morning_afternoon"${m.timing==='morning_afternoon'?' selected':''}>Morning & Afternoon</option>
+                <option value="morning_night"${m.timing==='morning_night'?' selected':''}>Morning & Night</option>
+                <option value="afternoon_night"${m.timing==='afternoon_night'?' selected':''}>Afternoon & Night</option>
+                <option value="morning_afternoon_night"${m.timing==='morning_afternoon_night'?' selected':''}>Morning, Afternoon & Night</option>
+            </select>
+            <select onchange="prescribedMedicines[${i}].food=this.value">
+                <option value="before"${m.food==='before'?' selected':''}>Before Food</option>
+                <option value="after"${m.food==='after'?' selected':''}>After Food</option>
+            </select>
+            <input type="number" value="${m.duration}" min="1" max="365" style="width:65px;" placeholder="Days"
+                onchange="prescribedMedicines[${i}].duration=parseInt(this.value)">
+            <button class="remove-medicine" onclick="removeMedicine(${m.id})">×</button>
+        </div>
+    `).join('');
+}
+
+// Generate Prescription
+async function generatePrescription() {
+    const diagnosis = document.getElementById('diagnosis').value;
+    if (!diagnosis.trim()) {
+        alert('Please enter a diagnosis.');
+        return;
+    }
+
+    const btn = document.getElementById('generateBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Generating...';
+
+    const vital_signs = {
+        bp: document.getElementById('vital-bp').value,
+        temp: document.getElementById('vital-temp').value,
+        pulse: document.getElementById('vital-pulse').value,
+        spo2: document.getElementById('vital-spo2').value,
+        weight: document.getElementById('vital-weight').value,
+        rr: document.getElementById('vital-rr').value,
+    };
+
+    const payload = {
+        appointment_id: APPOINTMENT_ID,
+        diagnosis: diagnosis,
+        symptoms: document.getElementById('symptoms').value,
+        advice: document.getElementById('advice').value,
+        ai_summary: aiData ? aiData.diagnosis_summary : '',
+        problem_statements: aiData ? aiData.problem_statements : [],
+        vital_signs: vital_signs,
+        follow_up_required: document.getElementById('followUpCheck').checked,
+        follow_up_date: document.getElementById('followUpDate').value || null,
+        medicines: prescribedMedicines.map(m => ({
+            medicine_id: m.id,
+            dosage: m.dosage,
+            timing: m.timing,
+            food_relation: m.food,
+            duration_days: m.duration,
+            quantity: m.qty,
+            instructions: m.instructions,
+        }))
+    };
+
+    try {
+        const res = await fetch('{% url "medflare:save_prescription" %}', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            alert('Prescription saved successfully!');
+            window.location.href = '{% url "medflare:view_prescription" "PLACEHOLDER" %}'.replace('PLACEHOLDER', data.prescription_id);
+        } else {
+            alert('Error: ' + (data.error || 'Unknown error'));
+        }
+    } catch (err) {
+        alert('Failed to save: ' + err.message);
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = '📄 Generate Prescription';
+}
+
+// Close dropdown on outside click
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('.medicine-search')) {
+        document.getElementById('medicineDropdown').classList.remove('show');
+    }
+});
+</script>
+{% endblock %}

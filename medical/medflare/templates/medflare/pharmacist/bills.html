@@ -1,0 +1,36 @@
+{% extends 'medflare/base.html' %}
+{% load medflare_tags %}
+{% block title %}Billing History{% endblock %}
+{% block content %}
+<div class="page-header"><h1 class="page-title">🧾 Billing History</h1></div>
+<div class="card">
+    <div class="table-container">
+        <table>
+            <thead><tr><th>Bill ID</th><th>Patient</th><th>Medicines</th><th>Total</th><th>Discount</th><th>Net</th><th>Payment</th><th>Date</th></tr></thead>
+            <tbody>
+            {% for bill in bills %}
+            <tr>
+                <td style="color:var(--accent-primary-light);">{{ bill.bill_id }}</td>
+                <td>{{ bill.patient.user.get_full_name }}</td>
+                <td>{% for item in bill.items.all %}{{ item.medicine.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+                <td>₹{{ bill.total_amount }}</td>
+                <td>₹{{ bill.discount }}</td>
+                <td><strong>₹{{ bill.net_amount }}</strong></td>
+                <td><span class="badge badge-info">{{ bill.get_payment_method_display }}</span></td>
+                <td>{{ bill.created_at|date:"M d, Y h:i A" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">No bills yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if bills.has_other_pages %}
+    <div class="pagination">
+        {% if bills.has_previous %}<a href="?page={{ bills.previous_page_number }}">←</a>{% endif %}
+        <span class="current">{{ bills.number }} / {{ bills.paginator.num_pages }}</span>
+        {% if bills.has_next %}<a href="?page={{ bills.next_page_number }}">→</a>{% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
